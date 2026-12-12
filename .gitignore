@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Data, checkpoints, and run artifacts
+data/
+runs/
+checkpoints/
+exports/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.npy
+*.npz
+*.zip
+
+# Keep experiment ledger and research memory tracked if desired, ignore scratch
+experiments/tmp/
+experiments/scratch/
+STOP_TRAINING
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

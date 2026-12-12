@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project GENESIS — Research Control Centre</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182133;
+      --border: #24314a;
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --accent: #4f8cff;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 24, 38, 0.95);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+    .pill.ok { border-color: rgba(34,197,94,0.45); color: var(--green); }
+    .pill.warn { border-color: rgba(245,158,11,0.45); color: var(--amber); }
+    .pill.err { border-color: rgba(239,68,68,0.45); color: var(--red); }
+    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
+    .banner {
+      background: linear-gradient(135deg, rgba(79,140,255,0.12), rgba(168,85,247,0.10));
+      border: 1px solid rgba(79,140,255,0.4);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .banner h2 { margin: 0 0 6px; font-size: 16px; }
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    tr:hover td { background: rgba(79,140,255,0.06); }
+    .code-box {
+      background: #080b12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: #fff; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .hidden { display: none; }
+    .empty { color: var(--muted); font-size: 13px; padding: 14px 0; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin: 2px 4px 2px 0;
+    }
+    svg.chart { width: 100%; height: 240px; background: #090d16; border-radius: 8px; border: 1px solid var(--border); }
+    pre.json-view {
+      max-height: 280px;
+      overflow: auto;
+      background: #080b12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Project GENESIS — Research Control Centre</h1>
+      <span id="integrity-badge" class="pill">Checking ledger...</span>
+      <span id="gpu-badge" class="pill">Probing hardware...</span>
+    </div>
+    <div>
+      <button onclick="refreshAll()">Refresh Data</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="empty-banner" class="banner hidden">
+      <h2>0 Recorded GPU Experiments Yet</h2>
+      <p style="margin:4px 0 8px;color:var(--muted);">
+        This Control Centre strictly displays genuine metrics recorded in <code>experiments/ledger.jsonl</code> and
+        <code>experiments/research_memory.json</code>. Zero fabricated or placeholder results are shown.
+        Run a controlled experiment on Google Colab (<code>colab/genesis_colab_trainer.ipynb</code>) or locally via CLI below:
+      </p>
+      <div id="quickstart-cmds"></div>
+    </div>
+
+    <section class="grid-kpi" id="kpi-grid"></section>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('leaderboard', this)">Leaderboard &amp; Curves</button>
+      <button class="tab" onclick="showTab('autonomy', this)">Autonomous Memory &amp; Discoveries</button>
+      <button class="tab" onclick="showTab('logs', this)">Experiment Inspector &amp; CLI</button>
+      <button class="tab" onclick="showTab('literature', this)">Research Literature DB</button>
+    </div>
+
+    <section id="tab-leaderboard">
+      <div class="card" style="margin-bottom:16px;">
+        <h3>Leaderboard vs SOTA Baselines (Equal Time / Equal Tokens / Time-to-Target Speedup)</h3>
+        <div id="leaderboard-table"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Real Validation Loss vs Wall-Clock Time (runs/*/metrics.jsonl)</h3>
+          <svg id="loss-chart" class="chart" viewBox="0 0 600 240"></svg>
+          <div id="loss-legend" class="kpi-sub" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <h3>Active Bottlenecks &amp; Next Queued Hypotheses</h3>
+          <div id="bottlenecks-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-autonomy" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Accepted Model Improvement History</h3>
+          <div id="accepted-list"></div>
+        </div>
+        <div class="card">
+          <h3>Rejected Hypotheses &amp; Root-Cause Tags (Never Blindly Repeated)</h3>
+          <div id="rejected-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Mathematical &amp; Empirical Discoveries</h3>
+        <div id="discoveries-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h3>Recorded Ledger Entries (Click a Row to Inspect)</h3>
+        <div id="ledger-table"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Selected Experiment JSON</h3>
+          <pre id="inspector-json" class="json-view">Select an experiment row above.</pre>
+        </div>
+        <div class="card">
+          <h3>Reproducible CLI Commands</h3>
+          <div id="repro-cmds"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-literature" class="hidden">
+      <div class="card">
+        <h3>Surveyed Papers &amp; Methods (research/research_db.json)</h3>
+        <div id="lit-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { overview: null, ledger: null, leaderboard: null, memory: null, runs: null, lit: null, hw: null };
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+    }
+
+    function showTab(name, btn) {
+      for (const id of ["leaderboard", "autonomy", "logs", "literature"]) {
+        document.getElementById("tab-" + id).classList.toggle("hidden", id !== name);
+      }
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+    }
+
+    function renderCmds(containerId, cmds) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = Object.entries(cmds || {}).map(([k, v]) => `
+        <div class="code-box">
+          <span><strong style="color:var(--accent);">${esc(k)}:</strong> ${esc(v)}</span>
+          <button onclick="copyText(${JSON.stringify(v)})">Copy</button>
+        </div>
+      `).join("");
+    }
+
+    function renderOverview() {
+      const o = state.overview;
+      const badge = document.getElementById("integrity-badge");
+      if (o.ledger_integrity_ok) {
+        badge.className = "pill ok";
+        badge.textContent = `Ledger SHA-256 Chain OK (${o.total_experiments} runs)`;
+      } else {
+        badge.className = "pill err";
+        badge.textContent = `Ledger Integrity Error (${(o.ledger_integrity_errors || []).length})`;
+      }
+
+      document.getElementById("empty-banner").classList.toggle("hidden", o.has_real_experiments);
+      renderCmds("quickstart-cmds", o.reproducible_commands);
+      renderCmds("repro-cmds", o.reproducible_commands);
+
+      const sc = o.status_counts || {};
+      const kpis = [
+        ["Recorded Experiments", o.total_experiments, `Baselines: ${sc.baseline || 0} | Accepted: ${sc.accepted || 0} | Rejected: ${sc.rejected || 0}`],
+        ["Best dev_val Loss", o.best_val_loss ?? "N/A", `Arch: ${o.best_architecture || "None yet"}`],
+        ["Best Mechanism", o.best_mechanism || "None yet", `Reasoning Acc: ${o.best_reasoning_acc ?? "N/A"}`],
+        ["Model Generation", `Gen ${o.model_generation}`, `Accepted upgrades: ${o.accepted_improvements_count}`],
+        ["GPU-Hours Consumed", `${o.total_gpu_hours} h`, `Est. compute cost: $${o.total_est_cost_usd}`],
+        ["Research Memory", `${o.literature_count} papers`, `Rejected tracked: ${o.rejected_hypotheses_count} | Discoveries: ${o.discoveries_count}`],
+      ];
+      document.getElementById("kpi-grid").innerHTML = kpis.map(([label, val, sub]) => `
+        <div class="card">
+          <h3>${esc(label)}</h3>
+          <div class="kpi-val">${esc(val)}</div>
+          <div class="kpi-sub">${esc(sub)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderHardware() {
+      const h = state.hw || {};
+      const badge = document.getElementById("gpu-badge");
+      const vram = h.vram_total_mb ? `${(h.vram_total_mb / 1024).toFixed(1)} GB VRAM` : "VRAM N/A";
+      const used = h.vram_used_mb != null ? ` (${h.vram_used_mb} MB used)` : "";
+      badge.className = h.directml_available || h.cuda_available ? "pill ok" : "pill warn";
+      badge.textContent = `${h.gpu_name || "CPU"} | ${vram}${used} | ${h.directml_available ? "DirectML Ready" : (h.cuda_available ? "CUDA Ready" : "CPU Mode")}`;
+    }
+
+    function renderLeaderboard() {
+      const lb = state.leaderboard || { groups: [] };
+      const el = document.getElementById("leaderboard-table");
+      if (!lb.groups.length) {
+        el.innerHTML = `<div class="empty">No recorded baseline or experimental runs yet. Run AdamW &amp; Muon baselines first to populate comparisons.</div>`;
+        return;
+      }
+      el.innerHTML = `<table>
+        <thead><tr>
+          <th>Model</th><th>Optimizer</th><th>Mechanism</th><th>Runs</th><th>Params</th>
+          <th>Val Loss</th><th>BPB</th><th>Reasoning</th><th>Tok/s</th><th>VRAM (MB)</th><th>Speedup vs Base</th>
+        </tr></thead>
+        <tbody>
+          ${lb.groups.map(g => `<tr>
+            <td>${esc(g.model_version)}</td>
+            <td>${esc(g.optimizer)}</td>
+            <td>${esc(g.mechanism_version)}</td>
+            <td>${esc(g.n_runs)}</td>
+            <td>${g.param_count ? Number(g.param_count).toLocaleString() : "-"}</td>
+            <td><strong>${g.mean_val_loss ?? "-"}</strong></td>
+            <td>${g.mean_bpb ?? "-"}</td>
+            <td>${g.mean_reasoning_acc ?? "-"}</td>
+            <td>${g.mean_tokens_per_sec ?? "-"}</td>
+            <td>${g.mean_peak_vram_mb ?? "-"}</td>
+            <td>${g.speedup_vs_baseline ? g.speedup_vs_baseline + "x" : (g.val_loss_gain_vs_baseline != null ? (g.val_loss_gain_vs_baseline >= 0 ? "+" : "") + g.val_loss_gain_vs_baseline + " loss" : "-")}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+    }
+
+    function renderLossChart() {
+      const svg = document.getElementById("loss-chart");
+      const legend = document.getElementById("loss-legend");
+      const runs = (state.runs && state.runs.runs) || [];
+      const series = runs.map(r => ({ name: r.run_name, pts: r.val_points.length ? r.val_points : r.train_points })).filter(s => s.pts.length >= 2);
+      if (!series.length) {
+        svg.innerHTML = `<text x="300" y="125" fill="#8fa3bf" text-anchor="middle" font-size="13">No real training curves in runs/*/metrics.jsonl yet</text>`;
+        legend.textContent = "";
+        return;
+      }
+      const colors = ["#4f8cff", "#22c55e", "#f59e0b", "#a855f7", "#ef4444", "#06b6d4"];
+      const allX = series.flatMap(s => s.pts.map(p => Number(p.wall_sec || p.step)));
+      const allY = series.flatMap(s => s.pts.map(p => Number(p.loss)));
+      const minX = Math.min(...allX), maxX = Math.max(...allX) || 1;
+      const minY = Math.min(...allY), maxY = Math.max(...allY) || 1;
+      const pad = 32, W = 600, H = 240;
+      const sx = x => pad + ((x - minX) / Math.max(1e-6, maxX - minX)) * (W - pad * 2);
+      const sy = y => H - pad - ((y - minY) / Math.max(1e-6, maxY - minY)) * (H - pad * 2);
+
+      let html = `<line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#24314a" />`;
+      html += `<line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="#24314a" />`;
+      html += `<text x="${pad}" y="${pad-8}" fill="#8fa3bf" font-size="10">${maxY.toFixed(2)}</text>`;
+      html += `<text x="${pad}" y="${H-pad+14}" fill="#8fa3bf" font-size="10">${minX.toFixed(1)}s</text>`;
+      html += `<text x="${W-pad}" y="${H-pad+14}" fill="#8fa3bf" font-size="10" text-anchor="end">${maxX.toFixed(1)}s</text>`;
+
+      series.slice(0, 6).forEach((s, idx) => {
+        const col = colors[idx % colors.length];
+        const path = s.pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(Number(p.wall_sec || p.step)).toFixed(1)},${sy(Number(p.loss)).toFixed(1)}`).join(" ");
+        html += `<path d="${path}" fill="none" stroke="${col}" stroke-width="2" />`;
+      });
+      svg.innerHTML = html;
+      legend.innerHTML = series.slice(0, 6).map((s, i) => `<span class="tag" style="border-color:${colors[i % colors.length]}">${esc(s.name)}</span>`).join("");
+    }
+
+    function renderAutonomy() {
+      const m = state.memory || {};
+      const bEl = document.getElementById("bottlenecks-box");
+      const bottlenecks = (m.bottlenecks || []).filter(b => !b.resolved);
+      const queue = (m.experiment_queue || []).filter(q => q.status === "pending");
+      bEl.innerHTML = `
+        <div style="margin-bottom:10px;"><strong>Active Bottlenecks (${bottlenecks.length})</strong></div>
+        ${bottlenecks.length ? bottlenecks.map(b => `<div class="tag">${esc(b.name)} (sev ${b.severity})</div>`).join("") : '<div class="empty">No bottlenecks diagnosed yet.</div>'}
+        <div style="margin:12px 0 8px;"><strong>Queued Hypotheses (${queue.length})</strong></div>
+        ${queue.length ? queue.slice(0, 5).map(q => `<div style="font-size:12px;margin-bottom:6px;">• [${esc(q.category)}] ${esc(q.description)}</div>`).join("") : '<div class="empty">No pending hypotheses in queue.</div>'}
+      `;
+
+      const acc = m.accepted_improvements || [];
+      document.getElementById("accepted-list").innerHTML = acc.length ? acc.slice().reverse().map(a => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <strong>${esc(a.experiment_id)}</strong> — ${esc(a.description)}<br/>
+          <span class="kpi-sub">Category: ${esc(a.category)} | Checkpoint: ${esc(a.checkpoint_id || "-")}</span>
+        </div>
+      `).join("") : '<div class="empty">No accepted model upgrades recorded yet.</div>';
+
+      const rej = m.rejected_hypotheses || [];
+      document.getElementById("rejected-list").innerHTML = rej.length ? rej.slice().reverse().map(r => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <strong>${esc(r.hypothesis_id)}</strong> — ${esc(r.description)}<br/>
+          ${(r.root_cause_tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}
+          <div class="kpi-sub">${esc(r.details)}</div>
+        </div>
+      `).join("") : '<div class="empty">No rejected hypotheses recorded yet.</div>';
+
+      const disc = m.mathematical_discoveries || [];
+      document.getElementById("discoveries-list").innerHTML = disc.length ? disc.slice().reverse().map(d => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+          <strong>${esc(d.title)}</strong><div class="kpi-sub">${esc(d.statement)}</div>
+        </div>
+      `).join("") : '<div class="empty">No verified empirical or mathematical discoveries logged yet.</div>';
+    }
+
+    function renderLedgerTable() {
+      const entries = (state.ledger && state.ledger.entries) || [];
+      const el = document.getElementById("ledger-table");
+      if (!entries.length) {
+        el.innerHTML = '<div class="empty">0 entries in experiments/ledger.jsonl.</div>';
+        return;
+      }
+      el.innerHTML = `<table>
+        <thead><tr><th>ID</th><th>Timestamp</th><th>Status</th><th>Model</th><th>Mechanism</th><th>Val Loss</th><th>Tok/s</th><th>GPU</th></tr></thead>
+        <tbody>
+          ${entries.slice().reverse().map((e, idx) => `
+            <tr style="cursor:pointer;" onclick="inspectEntry(${entries.length - 1 - idx})">
+              <td>${esc(e.experiment_id)}</td>
+              <td>${esc(e.timestamp_utc)}</td>
+              <td><span class="tag">${esc(e.status)}</span></td>
+              <td>${esc(e.model_version)}</td>
+              <td>${esc(e.mechanism_version)}</td>
+              <td>${esc(e.val_loss)}</td>
+              <td>${esc(e.tokens_per_sec)}</td>
+              <td>${esc(e.gpu_model)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>`;
+    }
+
+    function inspectEntry(idx) {
+      const entries = (state.ledger && state.ledger.entries) || [];
+      const item = entries[idx];
+      document.getElementById("inspector-json").textContent = JSON.stringify(item, null, 2);
+    }
+
+    function renderLiterature() {
+      const items = (state.lit && state.lit.items) || [];
+      const el = document.getElementById("lit-table");
+      if (!items.length) {
+        el.innerHTML = '<div class="empty">research/research_db.json not populated yet.</div>';
+        return;
+      }
+      el.innerHTML = `<table>
+        <thead><tr><th>ID / Name</th><th>Category</th><th>Colab Feasibility</th><th>Summary</th></tr></thead>
+        <tbody>
+          ${items.slice(0, 60).map(p => `<tr>
+            <td><strong>${esc(p.name || p.title || p.id)}</strong></td>
+            <td>${esc(p.category || p.type || "-")}</td>
+            <td>${esc(p.colab_feasibility || "-")}</td>
+            <td>${esc(String(p.math_summary || p.summary || p.mechanism || "").slice(0, 180))}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+    }
+
+    async function refreshAll() {
+      const [overview, ledger, leaderboard, memory, runs, lit, hw] = await Promise.all([
+        fetch("/api/overview").then(r => r.json()),
+        fetch("/api/ledger").then(r => r.json()),
+        fetch("/api/leaderboard").then(r => r.json()),
+        fetch("/api/memory").then(r => r.json()),
+        fetch("/api/runs").then(r => r.json()),
+        fetch("/api/research_db").then(r => r.json()),
+        fetch("/api/hardware").then(r => r.json()),
+      ]);
+      Object.assign(state, { overview, ledger, leaderboard, memory, runs, lit, hw });
+      renderOverview();
+      renderHardware();
+      renderLeaderboard();
+      renderLossChart();
+      renderAutonomy();
+      renderLedgerTable();
+      renderLiterature();
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 15000);
+  </script>
+</body>
+</html>

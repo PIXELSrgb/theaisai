@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project GENESIS — Local Offline AI</title>
+  <style>
+    :root {
+      --bg: #0a0e16;
+      --sidebar: #0f1522;
+      --panel: #141c2c;
+      --border: #233049;
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --accent: #4f8cff;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 280px 1fr 310px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    aside.right {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 14px 0 8px; }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .pill.gpu { border-color: rgba(34,197,94,0.5); color: var(--green); }
+    .pill.cpu { border-color: rgba(245,158,11,0.5); color: var(--amber); }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    input, select, textarea {
+      width: 100%;
+      background: #090d16;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .conv-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid transparent;
+    }
+    .conv-item:hover, .conv-item.active { background: var(--panel); border-color: var(--border); }
+    .chat-col { display: flex; flex-direction: column; height: 100vh; }
+    .chat-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 21, 34, 0.9);
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .msg.user { align-self: flex-end; background: #1d3664; border: 1px solid rgba(79,140,255,0.4); }
+    .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .composer {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      background: var(--sidebar);
+    }
+    .field { margin-bottom: 10px; }
+    .field label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:15px;">Project GENESIS</strong>
+      <span class="pill gpu">100% Offline</span>
+    </div>
+    <button class="primary" style="margin-top:12px;" onclick="newChat()">+ New Conversation</button>
+    <h2>Conversations</h2>
+    <div id="conv-list"></div>
+  </aside>
+
+  <section class="chat-col">
+    <div class="chat-header">
+      <div>
+        <strong id="active-model-title">No Local Model Loaded</strong>
+        <span id="backend-badge" class="pill cpu" style="margin-left:8px;">Unloaded</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">
+        <span id="live-tps">0.0 tok/s</span> &nbsp;|&nbsp; <span id="live-vram">VRAM: --</span>
+      </div>
+    </div>
+    <div class="messages" id="messages">
+      <div class="msg assistant">
+        Welcome to Project GENESIS Local AI. This application runs strictly offline using your own trained checkpoints (AMD Radeon RX 9070 XT via ONNX DirectML GPU or PyTorch CPU fallback). Select or import a Colab-exported checkpoint bundle on the right panel to begin.
+      </div>
+    </div>
+    <div class="composer">
+      <textarea id="prompt-input" rows="2" placeholder="Message your locally trained GENESIS model..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+      <button class="primary" style="min-width:90px;" onclick="sendMessage()">Send</button>
+    </div>
+  </section>
+
+  <aside class="right">
+    <h2 style="margin-top:0;">Local Model Selector</h2>
+    <div class="field">
+      <select id="model-select"></select>
+    </div>
+    <button class="primary" style="width:100%;" onclick="loadSelectedModel()">Load Selected Model</button>
+
+    <h2>Import Colab / Local Bundle</h2>
+    <div class="field">
+      <input id="import-path" placeholder="Path to .zip, bundle dir, .pt, or .onnx" />
+    </div>
+    <button style="width:100%;" onclick="importBundle()">Import Checkpoint Bundle</button>
+    <div id="import-status" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+
+    <h2>Generation Controls</h2>
+    <div class="field">
+      <label><span>Temperature</span><span id="val-temp">0.7</span></label>
+      <input id="ctrl-temp" type="range" min="0" max="1.5" step="0.05" value="0.7" oninput="document.getElementById('val-temp').textContent=this.value" />
+    </div>
+    <div class="field">
+      <label><span>Top-K</span><span id="val-topk">40</span></label>
+      <input id="ctrl-topk" type="number" min="1" max="500" value="40" onchange="document.getElementById('val-topk').textContent=this.value" />
+    </div>
+    <div class="field">
+      <label><span>Top-P</span><span id="val-topp">0.95</span></label>
+      <input id="ctrl-topp" type="range" min="0.1" max="1.0" step="0.05" value="0.95" oninput="document.getElementById('val-topp').textContent=this.value" />
+    </div>
+    <div class="field">
+      <label><span>Max New Tokens</span><span id="val-maxtok">96</span></label>
+      <input id="ctrl-maxtok" type="number" min="8" max="1024" value="96" onchange="document.getElementById('val-maxtok').textContent=this.value" />
+    </div>
+    <div class="field">
+      <label><span>Repetition Penalty</span><span id="val-rep">1.1</span></label>
+      <input id="ctrl-rep" type="range" min="1.0" max="1.5" step="0.05" value="1.1" oninput="document.getElementById('val-rep').textContent=this.value" />
+    </div>
+
+    <h2>Model Info &amp; Linked Benchmarks</h2>
+    <div id="model-info-box" class="box">No model loaded yet.</div>
+    <div id="bench-box" class="box">0 ledger entries linked.</div>
+  </aside>
+
+  <script>
+    let activeConvId = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function refreshConversations() {
+      const data = await fetch("/api/conversations").then(r => r.json());
+      const el = document.getElementById("conv-list");
+      el.innerHTML = (data.conversations || []).map(c => `
+        <div class="conv-item ${c.id === activeConvId ? "active" : ""}" onclick="openConversation('${c.id}')">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.title)}</span>
+          <button style="padding:2px 6px;" onclick="event.stopPropagation();deleteConv('${c.id}')">×</button>
+        </div>
+      `).join("") || '<div style="font-size:12px;color:var(--muted);">No saved chats yet.</div>';
+    }
+
+    async function newChat() {
+      const c = await fetch("/api/conversations", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({title:"New Chat"}) }).then(r => r.json());
+      activeConvId = c.id;
+      document.getElementById("messages").innerHTML = "";
+      refreshConversations();
+    }
+
+    async function openConversation(id) {
+      const c = await fetch("/api/conversations/" + id).then(r => r.json());
+      activeConvId = c.id;
+      const box = document.getElementById("messages");
+      box.innerHTML = (c.messages || []).map(m => `
+        <div class="msg ${m.role === "user" ? "user" : "assistant"}">
+          ${esc(m.content)}
+          ${m.meta && m.meta.tokens_per_sec ? `<div class="msg-meta">${m.meta.tokens_per_sec} tok/s • ${esc(m.meta.backend)}</div>` : ""}
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+      refreshConversations();
+    }
+
+    async function deleteConv(id) {
+      await fetch("/api/conversations/" + id, { method: "DELETE" });
+      if (activeConvId === id) {
+        activeConvId = null;
+        document.getElementById("messages").innerHTML = "";
+      }
+      refreshConversations();
+    }
+
+    async function refreshModelsAndTelemetry() {
+      const [mData, tData, bData] = await Promise.all([
+        fetch("/api/models").then(r => r.json()),
+        fetch("/api/telemetry").then(r => r.json()),
+        fetch("/api/benchmarks").then(r => r.json()),
+      ]);
+
+      const sel = document.getElementById("model-select");
+      const discovered = mData.discovered || [];
+      sel.innerHTML = discovered.length
+        ? discovered.map(m => `<option value="${esc(m.path)}">${esc(m.name)} (${m.has_onnx ? "ONNX" : "PT"} • ${esc(m.arch)})</option>`).join("")
+        : '<option value="">No local bundles discovered — import below</option>';
+
+      const eng = tData.engine || {};
+      const hw = tData.hardware || {};
+      document.getElementById("active-model-title").textContent = eng.loaded
+        ? `${eng.arch} (${eng.preset || "custom"}) — ${Number(eng.param_count || 0).toLocaleString()} params`
+        : "No Local Model Loaded";
+
+      const badge = document.getElementById("backend-badge");
+      if (eng.loaded && eng.gpu_accelerated) {
+        badge.className = "pill gpu";
+        badge.textContent = `AMD/GPU DirectML Active (${eng.active_provider})`;
+      } else if (eng.loaded) {
+        badge.className = "pill cpu";
+        badge.textContent = `CPU Fallback (${eng.active_provider})`;
+      } else {
+        badge.className = "pill cpu";
+        badge.textContent = hw.directml_available ? `Ready: ${hw.gpu_name} (DirectML)` : "Unloaded";
+      }
+
+      document.getElementById("live-tps").textContent = `${eng.last_tokens_per_sec || 0} tok/s`;
+      const vramTot = hw.vram_total_mb ? `${(hw.vram_total_mb/1024).toFixed(1)}GB` : "N/A";
+      const vramUsed = hw.vram_used_mb != null ? `${hw.vram_used_mb}MB` : "--";
+      document.getElementById("live-vram").textContent = `${hw.gpu_name || "CPU"} VRAM: ${vramUsed} / ${vramTot}`;
+
+      document.getElementById("model-info-box").innerHTML = eng.loaded
+        ? `<strong>Arch:</strong> ${esc(eng.arch)}<br/><strong>Backend:</strong> ${esc(eng.backend)}<br/><strong>Vocab:</strong> ${eng.vocab_size} | <strong>Ctx:</strong> ${eng.max_seq_len}<br/><strong>Val Loss:</strong> ${(eng.metadata && eng.metadata.best_dev_val_loss) ?? "N/A"}`
+        : "Import or select a trained GENESIS bundle to inspect checkpoint metadata.";
+
+      const entries = bData.entries || [];
+      document.getElementById("bench-box").innerHTML = entries.length
+        ? `<strong>Latest Recorded Ledger Runs (${entries.length}):</strong><br/>` + entries.slice(-4).reverse().map(e => `• ${esc(e.model_version)} (${esc(e.mechanism_version)}): loss=${e.val_loss}, acc=${e.reasoning_accuracy}`).join("<br/>")
+        : "0 genuine benchmark runs recorded in experiments/ledger.jsonl yet.";
+    }
+
+    async function loadSelectedModel() {
+      const path = document.getElementById("model-select").value;
+      if (!path) return;
+      const res = await fetch("/api/models/load", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ path, prefer_onnx: true, prefer_directml: true }),
+      }).then(r => r.json());
+      if (res.error) alert("Load error: " + res.error);
+      refreshModelsAndTelemetry();
+    }
+
+    async function importBundle() {
+      const source_path = document.getElementById("import-path").value.trim();
+      if (!source_path) return;
+      const res = await fetch("/api/models/import", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ source_path }),
+      }).then(r => r.json());
+      document.getElementById("import-status").textContent = res.error ? ("Error: " + res.error) : ("Imported: " + res.name);
+      refreshModelsAndTelemetry();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("prompt-input");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      const box = document.getElementById("messages");
+      box.innerHTML += `<div class="msg user">${esc(text)}</div>`;
+      const respDiv = document.createElement("div");
+      respDiv.className = "msg assistant";
+      respDiv.textContent = "";
+      const metaDiv = document.createElement("div");
+      metaDiv.className = "msg-meta";
+      respDiv.appendChild(metaDiv);
+      box.appendChild(respDiv);
+      box.scrollTop = box.scrollHeight;
+
+      const resp = await fetch("/api/chat/stream", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          conversation_id: activeConvId,
+          message: text,
+          temperature: Number(document.getElementById("ctrl-temp").value),
+          top_k: Number(document.getElementById("ctrl-topk").value),
+          top_p: Number(document.getElementById("ctrl-topp").value),
+          max_new_tokens: Number(document.getElementById("ctrl-maxtok").value),
+          repetition_penalty: Number(document.getElementById("ctrl-rep").value),
+        }),
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        respDiv.textContent = "Error: " + (err.error || resp.statusText);
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop();
+        for (const p of parts) {
+          if (!p.startsWith("data: ")) continue;
+          const ev = JSON.parse(p.slice(6));
+          if (ev.conversation_id) activeConvId = ev.conversation_id;
+          if (ev.error) {
+            respDiv.firstChild ? (respDiv.firstChild.textContent = "Error: " + ev.error) : (respDiv.textContent = "Error: " + ev.error);
+          } else {
+            respDiv.innerHTML = esc(ev.full_text) + `<div class="msg-meta">${ev.tokens_per_sec} tok/s • ${esc(ev.backend)}</div>`;
+            document.getElementById("live-tps").textContent = `${ev.tokens_per_sec} tok/s`;
+          }
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+      refreshConversations();
+      refreshModelsAndTelemetry();
+    }
+
+    refreshConversations();
+    refreshModelsAndTelemetry();
+    setInterval(refreshModelsAndTelemetry, 10000);
+  </script>
+</body>
+</html>

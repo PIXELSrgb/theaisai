@@ -1,0 +1,141 @@
+"""Independent benchmarking, intelligence evaluation, and experiment ledger for Project GENESIS."""
+
+from genesis.benchmark.ledger import (
+    GPU_HOURLY_USD_RATES,
+    REQUIRED_LEDGER_FIELDS,
+    VALID_STATUSES,
+    ExperimentLedger,
+    LedgerEntry,
+    LedgerIntegrityError,
+    bootstrap_p_value,
+    compare_at_equal_compute_cost,
+    compare_at_equal_tokens,
+    compare_at_equal_wall_clock,
+    compare_groups,
+    compare_time_to_target_quality,
+    compare_vram_at_comparable_quality,
+    detect_git_commit,
+    estimate_compute_cost,
+    format_comparison_markdown,
+    format_leaderboard_markdown,
+    full_statistical_report,
+    summarize_samples,
+    welch_t_test,
+)
+from genesis.benchmark.procedural_tasks import (
+    ALL_CATEGORIES,
+    BENCHMARK_VERSION,
+    CATEGORY_ALIASES,
+    VALID_NAMESPACES,
+    BenchmarkTask,
+    LockedNamespaceError,
+    SafeEvalError,
+    VerificationResult,
+    check_benchmark_contamination,
+    compute_calibration_metrics,
+    compute_catastrophic_forgetting,
+    compute_consistency_metrics,
+    compute_hallucination_rate,
+    compute_memorization_generalization_gap,
+    compute_repetition_metrics,
+    compute_text_coherence_metrics,
+    derive_task_seed,
+    generate_benchmark_suite,
+    generate_tasks,
+    generate_train_tasks,
+    resolve_categories,
+    resolve_category,
+    safe_eval_python_snippet,
+    summarize_verification_results,
+    verify_prediction,
+    verify_response,
+    verify_zero_namespace_overlap,
+)
+
+try:
+    from genesis.benchmark.evaluator import (
+        EvaluationReport,
+        IndependentEvaluator,
+        LockedEvalAccessError,
+        benchmark_inference_speed,
+        build_ledger_entry_from_eval,
+        evaluate_language_modeling,
+        evaluate_procedural_suite,
+        load_checkpoint_for_eval,
+        load_tokenizer_for_eval,
+        score_choice_loglikelihood,
+    )
+except ImportError:  # pragma: no cover - allows torch-free access to procedural_tasks & ledger
+    EvaluationReport = None  # type: ignore[assignment,misc]
+    IndependentEvaluator = None  # type: ignore[assignment,misc]
+    LockedEvalAccessError = None  # type: ignore[assignment,misc]
+    benchmark_inference_speed = None  # type: ignore[assignment]
+    build_ledger_entry_from_eval = None  # type: ignore[assignment]
+    evaluate_language_modeling = None  # type: ignore[assignment]
+    evaluate_procedural_suite = None  # type: ignore[assignment]
+    load_checkpoint_for_eval = None  # type: ignore[assignment]
+    load_tokenizer_for_eval = None  # type: ignore[assignment]
+    score_choice_loglikelihood = None  # type: ignore[assignment]
+
+__all__ = [
+    # Procedural tasks & verifiers
+    "BENCHMARK_VERSION",
+    "VALID_NAMESPACES",
+    "ALL_CATEGORIES",
+    "CATEGORY_ALIASES",
+    "LockedNamespaceError",
+    "SafeEvalError",
+    "BenchmarkTask",
+    "VerificationResult",
+    "derive_task_seed",
+    "resolve_category",
+    "resolve_categories",
+    "safe_eval_python_snippet",
+    "generate_tasks",
+    "generate_benchmark_suite",
+    "generate_train_tasks",
+    "verify_prediction",
+    "verify_response",
+    "compute_text_coherence_metrics",
+    "compute_consistency_metrics",
+    "compute_calibration_metrics",
+    "compute_memorization_generalization_gap",
+    "compute_hallucination_rate",
+    "compute_repetition_metrics",
+    "compute_catastrophic_forgetting",
+    "check_benchmark_contamination",
+    "verify_zero_namespace_overlap",
+    "summarize_verification_results",
+    # Ledger & statistical comparison engine
+    "VALID_STATUSES",
+    "REQUIRED_LEDGER_FIELDS",
+    "GPU_HOURLY_USD_RATES",
+    "LedgerIntegrityError",
+    "LedgerEntry",
+    "ExperimentLedger",
+    "detect_git_commit",
+    "estimate_compute_cost",
+    "summarize_samples",
+    "welch_t_test",
+    "bootstrap_p_value",
+    "compare_groups",
+    "compare_at_equal_wall_clock",
+    "compare_at_equal_tokens",
+    "compare_time_to_target_quality",
+    "compare_at_equal_compute_cost",
+    "compare_vram_at_comparable_quality",
+    "full_statistical_report",
+    "format_leaderboard_markdown",
+    "format_comparison_markdown",
+    # Evaluator
+    "LockedEvalAccessError",
+    "EvaluationReport",
+    "IndependentEvaluator",
+    "load_checkpoint_for_eval",
+    "load_tokenizer_for_eval",
+    "evaluate_language_modeling",
+    "score_choice_loglikelihood",
+    "evaluate_procedural_suite",
+    "benchmark_inference_speed",
+    "build_ledger_entry_from_eval",
+]
